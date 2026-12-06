@@ -1472,3 +1472,104 @@ input[type='checkbox'] {
 .fuel-high strong {
   color: var(--warn-ink);
 }
+
+/* ---------- pregled flote ---------- */
+.fleet li + li {
+  border-top: 1px solid var(--line);
+}
+.fleet-row,
+.fleet-total {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 12px 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+}
+.fleet-row > svg {
+  color: var(--muted);
+}
+.fleet-row:hover .fleet-name {
+  text-decoration: underline;
+}
+.fleet-main {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.fleet-name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.fleet-alert {
+  display: inline-block;
+  margin-right: 6px;
+  color: var(--warn-ink);
+  vertical-align: -2px;
+}
+.fleet-sub {
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+.fleet-numbers {
+  display: grid;
+  justify-items: end;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.fleet-numbers small {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+.fleet-total {
+  grid-template-columns: minmax(0, 1fr) auto;
+  border-top: 2px solid var(--ink);
+  font-weight: 600;
+  padding-right: 28px;
+}
+
+/* ---------- unosi koji čekaju slanje (vozač bez interneta) ---------- */
+.outbox {
+  display: grid;
+  gap: 10px;
+  padding: 14px 18px;
+  border-radius: var(--radius-lg);
+  background: var(--gold);
+  color: var(--gold-ink);
+}
+.outbox-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-weight: 600;
+}
+.outbox .btn {
+  min-height: 40px;
+  padding: 6px 16px;
+  border-color: var(--gold-ink);
+  color: var(--gold-ink);
+}
+.outbox ul {
+  display: grid;
+  gap: 8px;
+}
+.outbox li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 0.9rem;
+}
+.outbox small {
+  display: block;
+}
+.card > .pills button {
+  padding: 8px 10px;
+}
+.outbox {
+  margin-bottom: 16px;
+}

@@ -180,6 +180,13 @@ export function createDemoApi(): Api {
     return db.expenses.reduce((m, e) => (e.vehicle_id === vehicleId && e.odometer !== null && e.odometer > m ? e.odometer : m), v?.initial_odometer ?? 0)
   }
 
+  // probna verzija nema server, pa se "nema interneta" čita iz pregledača
+  const offlineCheck = () => {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      throw new ApiError('network', 'Nema veze sa serverom. Proverite internet i pokušajte ponovo.')
+    }
+  }
+
   const normalize = (code: string) => code.replace(/[^0-9a-z]/gi, '').toUpperCase()
   function authDriver(code: string, pin: string): DemoDriver {
     const d = db.drivers.find((x) => normalize(x.code) === normalize(code) && x.active)
@@ -238,6 +245,10 @@ export function createDemoApi(): Api {
         await delay()
         return structuredClone(db.expenses.filter((e) => e.vehicle_id === vehicleId))
           .sort((a, b) => b.expense_date.localeCompare(a.expense_date) || b.created_at.localeCompare(a.created_at))
+      },
+      async listAllExpenses() {
+        await delay()
+        return structuredClone(db.expenses)
       },
       async saveExpense(input: ExpenseInput, id?: string) {
         await delay()
@@ -315,6 +326,7 @@ export function createDemoApi(): Api {
     driver: {
       async login({ code, pin }): Promise<DriverSession> {
         await delay()
+        offlineCheck()
         const d = authDriver(code, pin)
         return {
           name: d.name,
@@ -325,6 +337,7 @@ export function createDemoApi(): Api {
       },
       async addExpense({ code, pin }, e: DriverEntry) {
         await delay()
+        offlineCheck()
         const d = authDriver(code, pin)
         if (!d.vehicle_ids.includes(e.vehicle_id)) throw driverError('bad_vehicle')
         const today = todayISO()

@@ -98,6 +98,25 @@ export function createSupabaseApi(): Api {
   const toUser = (session: { user: { id: string; email?: string } } | null): OwnerUser | null =>
     session ? { id: session.user.id, email: session.user.email ?? '' } : null
 
+  /** Troškovi jednog vozila (ili svih, kad je vehicleId null), stranu po stranu. */
+  async function pagedExpenses(vehicleId: string | null): Promise<Expense[]> {
+    const all: Expense[] = []
+    for (let from = 0; ; from += PAGE) {
+      let q = client.from('expenses').select('*')
+      if (vehicleId) q = q.eq('vehicle_id', vehicleId)
+      const rows = check(
+        await q
+          .order('expense_date', { ascending: false })
+          .order('created_at', { ascending: false })
+          .order('id')
+          .range(from, from + PAGE - 1),
+      )
+      all.push(...rows.map(toExpense))
+      if (rows.length < PAGE) break
+    }
+    return all
+  }
+
   return {
     kind: 'supabase',
 
@@ -138,22 +157,10 @@ export function createSupabaseApi(): Api {
       },
 
       async listExpenses(vehicleId) {
-        const all: Expense[] = []
-        for (let from = 0; ; from += PAGE) {
-          const rows = check(
-            await client
-              .from('expenses')
-              .select('*')
-              .eq('vehicle_id', vehicleId)
-              .order('expense_date', { ascending: false })
-              .order('created_at', { ascending: false })
-              .order('id')
-              .range(from, from + PAGE - 1),
-          )
-          all.push(...rows.map(toExpense))
-          if (rows.length < PAGE) break
-        }
-        return all
+        return pagedExpenses(vehicleId)
+      },
+      async listAllExpenses() {
+        return pagedExpenses(null)
       },
       async saveExpense(input: ExpenseInput, id?: string) {
         if (id) {
