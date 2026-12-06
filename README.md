@@ -192,6 +192,44 @@ Kartica **Unosi → Izvezi CSV**: separator `;`, decimalni zarez, UTF-8 sa BOM-o
 
 ---
 
+## Pregled flote
+
+Kartica **Vozila** (odnosno **Mašine**) na vrhu ima **Pregled flote**: sva vozila na jednom mestu, za izabrani period. Za svako piše ukupan trošak, cena po km, pređeno i potrošnja, a na dnu je zbir. Najskuplje vozilo je prvo, ⚠ označava vozilo sa upozorenjem. Dodir na red otvara pregled tog vozila. Prikazuje se kad imate bar dva vozila.
+
+## Rad vozača bez interneta
+
+Ako na pumpi nema signala, vozač normalno upisuje trošak. Unos ostaje **sačuvan na telefonu** (žuta traka „N unosa čeka slanje“) i **sam se pošalje** čim se internet vrati. Vozač ne mora ništa da radi, a može i da pritisne **Pošalji sada**.
+
+- Vozač može da uđe u aplikaciju i bez interneta, ako se na tom telefonu bar jednom prijavio dok je interneta bilo.
+- PIN se ne čuva na telefonu. Proverava se kad se unosi šalju. Ako je bio pogrešan, unosi ostaju sačuvani i šalju se posle ponovne prijave tačnim PIN-om.
+- Ako server odbije neki unos (npr. kilometraža manja od već upisane), vozač to vidi u traci i može da ga obriše i upiše ponovo.
+- Unosi čekaju na tom telefonu: ne treba brisati podatke pregledača ni aplikaciju dok se ne pošalju.
+
+## Rezervna kopija
+
+**Ručno, odmah:** meni ⋮ → **Rezervna kopija** preuzima sve podatke u jednom fajlu (za vraćanje), a **Svi troškovi (Excel)** tabelu svih troškova svih vozila.
+
+**Automatski, svakog ponedeljka na email.** Podešava se jednom:
+
+1. Otvorite https://resend.com i napravite besplatan nalog **istom email adresom na koju želite da stiže kopija**. (Besplatan nalog šalje samo na adresu kojom je otvoren.)
+2. U Resend-u: **API Keys → Create API Key** i kopirajte ključ (počinje sa `re_`).
+3. U Supabase-u: **Project Settings → API Keys** i kopirajte **secret** ključ (stari naziv: `service_role`). Ovaj ključ vidi sve podatke: nikome ga ne šaljite i ne upisujte ga nigde osim u sledećem koraku.
+4. Na Vercel-u: **projekat → Settings → Environment Variables**, dodajte četiri vrednosti (za **Production**):
+
+   | Name | Value |
+   |---|---|
+   | `SUPABASE_SERVICE_ROLE_KEY` | secret ključ iz koraka 3 |
+   | `RESEND_API_KEY` | ključ iz koraka 2 |
+   | `BACKUP_EMAIL` | vaša email adresa (ista kao u koraku 1) |
+   | `CRON_SECRET` | bilo koja duga lozinka koju sami smislite (20+ znakova) |
+
+5. **Deployments →** tri tačkice pored poslednjeg → **Redeploy**.
+6. Proba: **Settings → Cron Jobs →** pored `/api/backup` kliknite **Run**. Za minut treba da stigne email sa dva priloga. Ako ne stigne, pogledajte i Spam.
+
+U emailu su `svi-troskovi-….csv` (otvara se u Excel-u) i `rezervna-kopija-….json` (svi podaci). Vraćanje podataka iz kopije se ne radi u aplikaciji, već uz pomoć programera.
+
+---
+
 ## Da baza ne zaspi
 
 Besplatan Supabase **pauzira projekat** posle oko 7 dana bez aktivnosti i šalje obaveštenje o tome. Zato aplikacija sama „budi“ bazu:
@@ -223,7 +261,7 @@ Stack: React 19 + Vite + TypeScript, Supabase (Auth + Postgres + RLS), PWA (`vit
 npm install
 npm run dev          # sa pravim Supabase-om (.env.local prema .env.example)
 npm run dev:demo     # probna verzija sa podacima u memoriji (bez Supabase-a)
-npm test             # 156 testova: proračuni, bezbednost baze i održavanje budnim
+npm test             # 167 testova: proračuni, bezbednost baze i održavanje budnim
 npm run build        # provera tipova + produkcioni build
 ```
 

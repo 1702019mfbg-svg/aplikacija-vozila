@@ -62,6 +62,8 @@ export interface OwnerApi {
   deleteVehicle(id: string): Promise<void>
 
   listExpenses(vehicleId: string): Promise<Expense[]>
+  /** Troškovi svih vozila i mašina (pregled flote, rezervna kopija). */
+  listAllExpenses(): Promise<Expense[]>
   saveExpense(input: ExpenseInput, id?: string): Promise<Expense>
   deleteExpense(id: string): Promise<void>
 

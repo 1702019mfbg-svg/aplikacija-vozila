@@ -24,7 +24,7 @@ function Shell() {
   const api = getApi()
   const [ready, setReady] = useState(false)
   const [owner, setOwner] = useState<OwnerUser | null>(null)
-  const [driver, setDriver] = useState<{ creds: DriverCreds; session: DriverSession } | null>(null)
+  const [driver, setDriver] = useState<{ creds: DriverCreds; session: DriverSession; offline?: boolean } | null>(null)
 
   useEffect(() => {
     let alive = true
@@ -42,6 +42,6 @@ function Shell() {
 
   if (!ready) return <div className="splash" aria-busy="true" />
   if (owner) return <OwnerApp user={owner} onSignOut={() => void api.owner.signOut()} />
-  if (driver) return <DriverApp creds={driver.creds} session={driver.session} onLogout={() => setDriver(null)} />
+  if (driver) return <DriverApp creds={driver.creds} session={driver.session} offline={driver.offline === true} onLogout={() => setDriver(null)} />
   return <Login onDriver={setDriver} />
 }

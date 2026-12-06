@@ -13,7 +13,10 @@ import { SECTION_COPY, categoriesFor, sectionOf, vehicleTitle, vehiclesIn, type 
 import { storage } from '../lib/storage'
 import { THEME_LABELS, useTheme, type ThemeChoice } from '../lib/theme'
 import { CATEGORIES, type Category, type Expense, type Vehicle } from '../lib/types'
+import { buildBackupJson, buildFleetCsv, downloadFile } from '../lib/backup'
+import { todayISO } from '../lib/format'
 import { CeneGoriva } from './CeneGoriva'
+import { Flota } from './Flota'
 import { Podsetnici } from './Podsetnici'
 import { Pregled } from './Pregled'
 import { Unosi } from './Unosi'
@@ -110,6 +113,32 @@ export function OwnerApp({ user, onSignOut }: { user: OwnerUser; onSignOut: () =
     setTab('podsetnici')
   }
 
+  function openVehicle(vehicleId: string) {
+    const v = base.vehicles.find((x) => x.id === vehicleId)
+    if (!v) return
+    const s = sectionOf(v.meter_unit)
+    setChosen((c) => ({ ...c, [s]: v.id }))
+    storage.set(vehicleKey(s), v.id)
+    setTab('pregled')
+    window.scrollTo(0, 0)
+  }
+
+  /** Preuzima sve podatke: tabelu svih troškova za Excel ili potpunu rezervnu kopiju. */
+  async function exportAll(kind: 'csv' | 'json') {
+    setMenuOpen(false)
+    try {
+      const data = {
+        vehicles: base.vehicles, reminders: base.reminders, drivers: base.drivers, fuelPrices: base.fuelPrices,
+        expenses: await getApi().owner.listAllExpenses(),
+      }
+      if (kind === 'csv') downloadFile(`svi-troskovi-${todayISO()}.csv`, buildFleetCsv(data), 'text/csv;charset=utf-8')
+      else downloadFile(`rezervna-kopija-${todayISO()}.json`, buildBackupJson(data), 'application/json')
+      toast(kind === 'csv' ? 'Tabela svih troškova je preuzeta.' : 'Rezervna kopija je preuzeta. Sačuvajte je na sigurnom mestu.')
+    } catch (err) {
+      toast(errorText(err))
+    }
+  }
+
   async function afterExpenseChange() {
     exp.reload()
     await base.reloadOdometers()
@@ -202,6 +231,12 @@ export function OwnerApp({ user, onSignOut }: { user: OwnerUser; onSignOut: () =
                   <button type="button" role="menuitem" onClick={() => { setMenuOpen(false); setPasswordModal(true) }}>
                     <Icon name="key" size={18} /> Promena lozinke
                   </button>
+                  <button type="button" role="menuitem" onClick={() => void exportAll('csv')}>
+                    <Icon name="download" size={18} /> Svi troškovi (Excel)
+                  </button>
+                  <button type="button" role="menuitem" onClick={() => void exportAll('json')}>
+                    <Icon name="download" size={18} /> Rezervna kopija
+                  </button>
                   <button type="button" role="menuitem" onClick={onSignOut}>
                     <Icon name="logout" size={18} /> Odjava
                   </button>
@@ -285,7 +320,20 @@ export function OwnerApp({ user, onSignOut }: { user: OwnerUser; onSignOut: () =
         ) : tab === 'podsetnici' && vehicle ? (
           <Podsetnici section={section} vehicle={vehicle} reminders={base.reminders} currentMeter={currentMeter} onChanged={base.reloadReminders} />
         ) : tab === 'vozila' ? (
+          <div className="stack">
+            {sectionVehicles.length > 1 && (
+              <Flota
+                section={section}
+                vehicles={sectionVehicles}
+                fuelPrices={base.fuelPrices}
+                alertIds={alertVehicleIds}
+                period={period}
+                onPeriod={changePeriod}
+                onOpen={openVehicle}
+              />
+            )}
           <Vozila section={section} vehicles={sectionVehicles} odometers={base.odometers} onAdd={() => setVehicleModal({ vehicle: null })} onEdit={(v) => setVehicleModal({ vehicle: v })} />
+          </div>
         ) : tab === 'vozaci' ? (
           <Vozaci drivers={base.drivers} vehicles={base.vehicles} onChanged={base.reloadDrivers} />
         ) : null}

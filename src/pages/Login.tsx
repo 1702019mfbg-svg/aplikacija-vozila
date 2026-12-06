@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { FormError, TextField } from '../components/Fields'
-import { errorText, getApi, type DriverCreds } from '../lib/api'
+import { errorText, getApi, isNetworkError, type DriverCreds } from '../lib/api'
+import { outbox } from '../lib/outbox'
 import { storage } from '../lib/storage'
 import type { DriverSession } from '../lib/types'
 import { useTheme } from '../lib/theme'
@@ -24,7 +25,7 @@ function initialCode(): string {
 }
 
 interface Props {
-  onDriver: (login: { creds: DriverCreds; session: DriverSession }) => void
+  onDriver: (login: { creds: DriverCreds; session: DriverSession; offline?: boolean }) => void
 }
 
 export function Login({ onDriver }: Props) {
@@ -58,13 +59,19 @@ export function Login({ onDriver }: Props) {
     if (clean.length < 6) return setError('Upišite kod koji ste dobili od vlasnika.')
     if (!pin) return setError('Upišite PIN.')
     setBusy(true)
+    const creds = { code: clean, pin }
     try {
-      const creds = { code: clean, pin }
       const session = await api.driver.login(creds)
       storage.set(CODE_KEY, clean)
+      outbox.cacheSession(clean, session)
       onDriver({ creds, session })
     } catch (err) {
-      setError(errorText(err))
+      if (isNetworkError(err)) {
+        // bez interneta: vozač koji se na ovom telefonu već prijavljivao može da upisuje, a PIN se proverava pri slanju
+        const cached = outbox.cachedSession(clean)
+        if (cached) return onDriver({ creds, session: cached, offline: true })
+        setError('Nema interneta. Prva prijava na ovom telefonu traži internet.')
+      } else setError(errorText(err))
       setPin('')
       setBusy(false)
     }
